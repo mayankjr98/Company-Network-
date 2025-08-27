@@ -1,0 +1,160 @@
+Cisco Packet Tracer Company Network – Commands List
+
+1. Device Basics
+
+enable
+configure terminal
+hostname <NAME>
+no ip domain-lookup
+service password-encryption
+banner motd ^CUnauthorized access prohibited.^C
+clock timezone IST +5 30
+
+2. VLAN Creation & Port Assignment (Switch)
+
+vlan 10
+ name SALES
+vlan 20
+ name HR
+vlan 30
+ name IT
+exit
+
+interface range fa0/1-10
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+exit
+interface range fa0/11-20
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+exit
+interface range fa0/21-22
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+exit
+
+interface fa0/24
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,30
+exit
+
+3. Inter-VLAN Routing (Layer-3 Switch)
+
+ip routing
+interface vlan 10
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+interface vlan 20
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+interface vlan 30
+ ip address 192.168.30.1 255.255.255.0
+ no shutdown
+
+4. DHCP Configuration
+
+ip dhcp excluded-address 192.168.10.1 192.168.10.20
+ip dhcp excluded-address 192.168.20.1 192.168.20.20
+ip dhcp excluded-address 192.168.30.1 192.168.30.20
+
+ip dhcp pool VLAN10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8
+ip dhcp pool VLAN20
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 8.8.8.8
+ip dhcp pool VLAN30
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 8.8.8.8
+
+5. Port Security
+
+interface range fa0/1-22
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+
+6. SSH Configuration
+
+username admin secret <STRONG_PASSWORD>
+ip domain-name company.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+line vty 0 4
+ transport input ssh
+ login local
+ exec-timeout 10 0
+
+7. NAT Overload (PAT)
+
+access-list 1 permit 192.168.0.0 0.0.255.255
+interface g0/0
+ ip nat inside
+interface g0/1
+ ip address <ISP_IP> <MASK>
+ ip nat outside
+ip nat inside source list 1 interface g0/1 overload
+
+8. Default Route
+
+ip route 0.0.0.0 0.0.0.0 <ISP_NEXT_HOP>
+
+9. ACL Examples
+
+access-list 10 deny host 192.168.20.50
+access-list 10 permit any
+interface vlan 20
+ ip access-group 10 in
+
+ip access-list extended BLOCK_HTTP
+ deny tcp 192.168.20.0 0.0.0.255 host 192.168.10.10 eq 80
+ permit ip any any
+interface vlan 20
+ ip access-group BLOCK_HTTP in
+
+10. WLAN (Optional)
+
+interface dot11radio 0
+ no shutdown
+ station-role root
+ ssid COMPANY_WIFI
+exit
+dot11 ssid COMPANY_WIFI
+   authentication open
+   authentication key-management wpa
+   wpa-psk ascii 0 StrongPass123
+interface vlan 50
+ ip address 192.168.50.2 255.255.255.0
+ no shutdown
+
+11. Server Static IP
+
+ip 192.168.10.10 255.255.255.0 192.168.10.1
+dns 8.8.8.8
+
+12. Verification Commands
+
+show vlan brief
+show interfaces trunk
+show mac address-table dynamic
+show ip interface brief
+show ip route
+show running-config
+show ip dhcp binding
+show ip dhcp pool
+show port-security interface fa0/1
+show access-lists
+show ip nat statistics
+show ip nat translations
+show arp
+ping <IP>
+traceroute <IP>
